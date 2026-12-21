@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { BoxNumber } from '../../types/leitner';
 import {
   BOX_INTERVALS,
   MS_PER_DAY,
@@ -49,7 +50,8 @@ describe('Leitner Box logic', () => {
     expect(stayBox1.boxChanged).toBe(false);
     expect(stayBox1.updatedCard.nextReviewAt).toBe(now + BOX_INTERVALS[1] * MS_PER_MINUTE);
 
-    const box5Card = { ...card, box: 5 as const };
+    const box5: BoxNumber = 5;
+    const box5Card = { ...card, box: box5 };
     const stayBox5 = reviewCard(box5Card, 'correct', false, now);
     expect(stayBox5.newBox).toBe(5);
     expect(stayBox5.boxChanged).toBe(false);

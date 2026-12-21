@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { BoxNumber } from '../../types/leitner';
 import { createClozeCards, parseClozeTemplate, updateClozeGroupCards } from '../cloze';
 
 describe('Cloze cards logic', () => {
@@ -48,8 +49,10 @@ describe('Cloze cards logic', () => {
       throw new Error('Expected 2 cards');
     }
 
-    const progressedFirst = { ...firstCard, box: 4 as const, nextReviewAt: 99_999 };
-    const progressedSecond = { ...secondCard, box: 2 as const, nextReviewAt: 50_000 };
+    const box4: BoxNumber = 4;
+    const box2: BoxNumber = 2;
+    const progressedFirst = { ...firstCard, box: box4, nextReviewAt: 99_999 };
+    const progressedSecond = { ...secondCard, box: box2, nextReviewAt: 50_000 };
 
     const updated = updateClozeGroupCards(
       'deck-1',
