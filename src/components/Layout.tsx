@@ -1,13 +1,17 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
 import { useLeitner } from '../context/LeitnerContext';
 
 export function Layout() {
   const { activeSession, decks, storageWarning, dismissStorageWarning } = useLeitner();
+  const studyMatch = useMatch('/study/:deckId');
 
   const activeDeck =
     activeSession === null
       ? undefined
       : decks.find((deck) => deck.id === activeSession.deckId);
+
+  const isViewingActiveStudy =
+    activeSession !== null && studyMatch?.params.deckId === activeSession.deckId;
 
   return (
     <div className="app-shell">
@@ -57,7 +61,7 @@ export function Layout() {
           </div>
         )}
 
-        {activeSession !== null && activeDeck !== undefined && (
+        {activeSession !== null && activeDeck !== undefined && !isViewingActiveStudy && (
           <div className="banner banner-info" role="status">
             <span>
               یک جلسه مطالعه نیمه‌تمام برای مجموعه <strong>«{activeDeck.name}»</strong> (کارت{' '}

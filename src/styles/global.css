@@ -231,6 +231,7 @@ h3 {
   margin: 0;
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 
 .item-card-meta {
@@ -575,6 +576,7 @@ dialog.app-dialog::backdrop {
   font-weight: 700;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 
 .study-answer-panel {
@@ -584,6 +586,7 @@ dialog.app-dialog::backdrop {
   border: 1px solid #bfdbfe;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 
 @media (prefers-reduced-motion: no-preference) {
