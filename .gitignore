@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Local environment & editor files
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+*.local
+
+# LaTeX intermediate files (keep report source & final PDF)
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.xdv
