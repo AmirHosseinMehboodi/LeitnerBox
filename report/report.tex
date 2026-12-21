@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=2cm,bottom=2cm,left=2cm,right=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{xepersian}
+
+\settextfont[Scale=1.05]{Amiri}
+\setlatintextfont[Scale=0.92]{Arial}
+\setmonofont[Scale=0.82]{DejaVu Sans Mono}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!6}
+}
+
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\sloppy
+\emergencystretch=1.5em
+\setlist[itemize]{itemsep=0.2em,topsep=0.25em}
+\setlist[enumerate]{itemsep=0.2em,topsep=0.25em}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE \textbf{گزارش فنی تمرین دوم برنامه‌سازی وب: جعبه لایتنر}} \\[0.5em]
+  {\large دانشکده مهندسی کامپیوتر — دانشگاه صنعتی شریف (نیم‌سال پاییز ۱۴۰۵)} \\[0.35em]
+  {\normalsize پیاده‌سازی سمت کاربر با React و TypeScript بدون وابستگی به Backend}
+\end{center}
+
+\vspace{0.3em}
+\hrule
+\vspace{0.6em}
+
+\section{خلاصه معماری و دلیل انتخاب وابستگی‌ها}
+این پروژه به‌صورت یک برنامه کاملاً سمت کاربر (\lr{SPA}) برای مرور فلش‌کارت‌ها با الگوریتم لایتنر، مدیریت کارت‌های جای خالی (\lr{Cloze})، حالت زمان‌دار، \lr{Undo/Redo} و آزمون نوشتاری پیاده‌سازی شده است. تمام وضعیت برنامه به‌طور خودکار در \lr{LocalStorage} ذخیره می‌شود.
+
+برای جلوگیری از پیچیدگی بی‌دلیل، تنها وابستگی‌های ضروری انتخاب شدند:
+\begin{itemize}
+  \item \lr{\texttt{react}} و \lr{\texttt{react-dom}} (نسخه ۱۹): هسته رابط کاربری.
+  \item \lr{\texttt{react-router-dom}} (نسخه ۷): مسیریابی تمیز میان ۵ بخش اصلی برنامه (\lr{\texttt{/decks}}، \lr{\texttt{/decks/:deckId}}، \lr{\texttt{/study/:deckId}}، \lr{\texttt{/cards}}، \lr{\texttt{/settings}}) و مسیر آزمون نوشتاری (\lr{\texttt{/quiz/:deckId}}).
+  \item \lr{\texttt{typescript}}، \lr{\texttt{vite}} و \lr{\texttt{vitest}} (وابستگی توسعه): بررسی سخت‌گیرانه نوع‌ها، ساخت بسته نهایی و اجرای تست‌های واحد منطق دامنه.
+\end{itemize}
+هیچ کتابخانه سنگین فرم، انیمیشن یا رابط کاربری اضافه نشد؛ دیالوگ تایید حذف با تگ استاندارد \lr{\texttt{<dialog>}}، اعتبارسنجی فرم‌ها با وضعیت محلی و گذار نمایش پاسخ با \lr{CSS} خالص و رعایت \lr{\texttt{prefers-reduced-motion}} پیاده شد.
+
+\section{ساختار داده و دلیل انتخاب آن}
+مدل‌های داده در فایل \lr{\texttt{src/types/leitner.ts}} با جداسازی کامل موجودیت‌ها تعریف شده‌اند:
+\begin{itemize}
+  \item \textbf{مجموعه (\lr{\texttt{Deck}}):} شامل \lr{\texttt{id}}، \lr{\texttt{name}} و \lr{\texttt{createdAt}}.
+  \item \textbf{فلش‌کارت (\lr{\texttt{Flashcard}}):} شامل \lr{\texttt{id}}، \lr{\texttt{deckId}}، \lr{\texttt{question}}، \lr{\texttt{answer}}، \lr{\texttt{box: 1 | 2 | 3 | 4 | 5}}، \lr{\texttt{nextReviewAt}}، \lr{\texttt{createdAt}} و فیلد اختیاری \lr{\texttt{cloze}}.
+  \item \textbf{جلسه مطالعه (\lr{\texttt{StudySession}}):} نگه‌دارنده \lr{\texttt{id}}، \lr{\texttt{deckId}}، آرایه \lr{\texttt{cardIds}}، \lr{\texttt{currentIndex}}، شمارنده‌های درست/غلط/تغییرجعبه/تمام‌شده و پرچم \lr{\texttt{timedMode}}.
+  \item \textbf{تنظیمات (\lr{\texttt{Settings}}):} شامل \lr{\texttt{useMinuteIntervals}} (حالت آزمایشی دقیقه به‌جای روز) و \lr{\texttt{defaultTimedMode}}.
+\end{itemize}
+
+\textbf{دلایل کلیدی طراحی داده:}
+\begin{enumerate}
+  \item \textbf{ساختار مسطح (\lr{Normalized}) به جای تو در تو:} نگه‌داری آرایه‌های مستقل \lr{\texttt{decks}} و \lr{\texttt{cards}} با ارجاع \lr{\texttt{deckId}}، جست‌وجو و فیلتر سراسری در صفحه «همه کارت‌ها» و همچنین به‌روزرسانی مستقیم یک کارت در جلسه مطالعه را بدون نیاز به پیمایش درختی و کپی عمیق کل مجموعه‌ها ممکن می‌سازد.
+  \item \textbf{مدل‌سازی کارت‌های جای خالی (\lr{\texttt{ClozeMetadata}}):} هر جای خالی یک \lr{\texttt{Flashcard}} مستقل با \lr{\texttt{box}} و \lr{\texttt{nextReviewAt}} اختصاصی است و هم‌زمان متادیتای مشترک (\lr{\texttt{groupId}}، \lr{\texttt{template}}، \lr{\texttt{blankIndex}}، \lr{\texttt{blankText}}) دارد. هنگام ویرایش قالب \lr{\texttt{[[...]]}}، جای خالی‌های قبلی بر اساس کلید متن و تکرار (\lr{\texttt{blankText\#occurrence}}) تطبیق داده می‌شوند تا کارت‌های ثابت بدون تغییر جعبه یا زمان مرور باقی بمانند، جای خالی جدید در جعبه ۱ ساخته شود و جای خالی حذف‌شده پاک شود.
+  \item \textbf{حافظه موقت برای \lr{\texttt{Undo/Redo}} و تایمر:} پشته \lr{\texttt{UndoEntry}} تنها در حافظه \lr{React} نگهداری می‌شود (نه در \lr{LocalStorage}) تا با رفرش صفحه یا پایان جلسه پاک شود. مهلت تایمر ۱۵ ثانیه‌ای (\lr{\texttt{deadlineRef}}) نیز ذخیره نمی‌شود تا پس از رفرش، زمان کارت فعلی از ابتدا محاسبه گردد.
+\end{enumerate}
+
+\section{جداسازی منطق لایتنر از رابط کاربری}
+برای تضمین آزمون‌پذیری و رعایت اصل جداسازی دغدغه‌ها، معماری به چهار لایه تقسیم شده است:
+\begin{enumerate}
+  \item \textbf{لایه دامنه خالص (\lr{\texttt{src/domain/}}):} شامل \lr{\texttt{leitner.ts}}، \lr{\texttt{cloze.ts}}، \lr{\texttt{searchFilter.ts}} و \lr{\texttt{writtenQuiz.ts}}. این لایه هیچ \lr{\texttt{import}}ی از \lr{React} یا \lr{DOM} ندارد.
+  \item \textbf{لایه ذخیره‌سازی و بازیابی امن (\lr{\texttt{src/storage/storage.ts}}):} مسئول سریال‌سازی و اعتبارسنجی داده‌های \lr{LocalStorage} و ورود فایل \lr{JSON} با \lr{Type Guard}های صریح (بدون هیچ \lr{\texttt{any}} یا \lr{\texttt{as}}). در مواجهه با \lr{JSON} خراب یا کارتی که مثلاً فیلد \lr{\texttt{box}} ندارد، برنامه کرش نمی‌کند؛ رکوردهای ناسالم حذف و هشدار مناسب به کاربر نمایش داده می‌شود.
+  \item \textbf{لایه وضعیت برنامه (\lr{\texttt{src/context/LeitnerContext.tsx}}):} پیونددهنده منطق خالص و ذخیره‌سازی خودکار به درخت کامپوننت‌ها و اعمال محدودیت «حداکثر یک جلسه نیمه‌تمام هم‌زمان».
+  \item \textbf{لایه رابط کاربری (\lr{\texttt{src/pages/}} و \lr{\texttt{src/components/}}):} نمایش داده‌ها، کنترل تایمر مبتنی بر \lr{\texttt{Date.now()}}، قفل جلوگیری از ثبت تکراری و دسترس‌پذیری.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\caption{جدول انتقال جعبه‌ها و فاصله مرور در منطق لایتنر}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+جعبه فعلی & جعبه بعدی (درست) & فاصله مرور جدید & جعبه بعدی (غلط) & فاصله مرور جدید \\
+\midrule
+۱ & ۲ & ۲ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۲ & ۳ & ۴ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۳ & ۴ & ۸ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۴ & ۵ & ۱۶ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۵ & ۵ & ۱۶ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{روند واقعی کار با ایجنت، درخواست‌های اصلی و خطاهای حل‌شده}
+کار توسعه مطابق راهنمای تمرین در چند گام مشخص و با تاریخچه تمیز \lr{Git} پیش رفت:
+\begin{itemize}
+  \item \textbf{آماده‌سازی ابزار و مستندات اولیه:} پیش از نوشتن کد اصلی، فایل‌های \lr{\texttt{PRD.md}}، \lr{\texttt{AGENTS.md}} و \lr{\texttt{.gitignore}} تدوین و در اولین کامیت مخزن ثبت شدند. همچنین برای ارتقای کیفیت رابط کاربری و آزمون، راهنماهای مدرن وب (در زمینه \lr{\texttt{<dialog>}}، فرم‌ها و \lr{\texttt{prefers-reduced-motion}}) بررسی شدند.
+  \item \textbf{درخواست‌های اصلی به ایجنت:}
+  \begin{enumerate}
+    \item طراحی مدل‌های \lr{TypeScript} بدون \lr{\texttt{any}}، \lr{\texttt{as}} و \lr{\texttt{@ts-ignore}} و پیاده‌سازی ماژول‌های خالص لایتنر، \lr{Cloze} و بازیابی \lr{LocalStorage} همراه با تست واحد.
+    \item ساخت کامپوننت‌ها و صفحات ۵گانه به همراه حالت زمان‌دار مقاوم در برابر تغییر تب، \lr{Undo/Redo} و آزمون نوشتاری.
+    \item اجرای \lr{typecheck}، تست‌های واحد، \lr{build} و آزمون سرتاسری در مرورگر واقعی (دسکتاپ و عرض موبایل ۳۷۵ پیکسل).
+  \end{enumerate}
+\end{itemize}
+
+\textbf{سه خطای واقعی مشاهده‌شده در جریان کار و راه‌حل آن‌ها:}
+\begin{enumerate}
+  \item \textbf{خطای مجوز اجرای اسکریپت ساخت در \lr{pnpm 12} (\lr{\texttt{ERR\_PNPM\_IGNORED\_BUILDS}}):} پس از نصب وابستگی‌ها، \lr{pnpm} اجرای اسکریپت \lr{\texttt{esbuild}} را مسدود کرد و تنظیم \lr{\texttt{pnpm.onlyBuiltDependencies}} درون \lr{\texttt{package.json}} نیز در نسخه ۱۲ نادیده گرفته شد. با افزودن فایل \lr{\texttt{pnpm-workspace.yaml}} و اجرای \lr{\texttt{corepack pnpm approve-builds --all -y}} مشکل به‌صورت پایدار برطرف شد.
+  \item \textbf{باقی‌ماندن \lr{\texttt{as const}} در بررسی استاتیک نوع‌ها:} با وجود پرهیز از \lr{\texttt{any}} و تبدیل نوع ناامن، اسکن خودکار کد وجود ۵ مورد \lr{\texttt{as const}} را در تست‌ها و \lr{\texttt{DeckCardsPage.tsx}} آشکار کرد. برای پایبندی کامل به قانون عدم استفاده از \lr{\texttt{as}}، نوع بازگشتی توابع و نوع صریح \lr{\texttt{BoxNumber}} جایگزین آن‌ها شدند.
+  \item \textbf{نمایش علامت پرسش انگلیسی در حالت \lr{RTL} و بنر تکراری در صفحه مطالعه:} هنگام بررسی اسکرین‌شات نمای موبایل در مرورگر، جمله انگلیسی \lr{\texttt{What is React?}} به‌صورت \lr{\texttt{?What is React}} نمایش داده شد و بنر سراسری «ادامه جلسه» بالای صفحه مطالعه فعال نیز ظاهر می‌شد. با افزودن \lr{\texttt{unicode-bidi: plaintext}} به کلاس‌های متن سوال/پاسخ و بررسی مسیر با \lr{\texttt{useMatch('/study/:deckId')}} در \lr{\texttt{Layout.tsx}}، هر دو ایراد اصلاح شدند.
+\end{enumerate}
+
+\section{نتیجه آزمایش‌ها}
+\begin{itemize}
+  \item \textbf{بررسی نوع‌ها و ساخت نهایی:} دستورات \lr{\texttt{corepack pnpm typecheck}} و \lr{\texttt{corepack pnpm build}} بدون هیچ خطا و بدون هیچ \lr{\texttt{any}}، \lr{\texttt{as}} یا \lr{\texttt{@ts-ignore}} با موفقیت اجرا شدند.
+  \item \textbf{آزمون‌های واحد (\lr{Vitest}):} هر ۳ فایل آزمون و ۱۲ تست واحد در ماژول‌های لایتنر، جای خالی (\lr{Cloze})، فیلتر/جست‌وجو، آزمون نوشتاری و بازیابی داده‌های خراب \lr{LocalStorage} و اعتبارسنجی \lr{JSON} با موفقیت پاس شدند.
+  \item \textbf{آزمون در مرورگر محلی:} ایجاد/ویرایش/حذف مجموعه و کارت با بقای داده پس از رفرش، حالت دقیقه‌ای، \lr{Undo/Redo} و تداوم جلسه در رفرش میانی، تایمر ۱۵ ثانیه‌ای با هشدار ۵ ثانیه و محافظت در برابر دوبارکلیک، آزمون نوشتاری، ورود \lr{JSON} معتبر و رد فایل نامعتبر، جست‌وجو و فیلتر هم‌زمان، و نمایش صحیح در عرض ۳۷۵ پیکسل بدون خطای کنسول تایید شدند.
+\end{itemize}
+
+\end{document}
