@@ -1,0 +1,104 @@
+\sloppy
+\emergencystretch=1.5em
+
+\newcommand{\projectimage}[2]{%
+    \begin{figure}[H]
+        \centering
+        {\setlength{\fboxsep}{0pt}\fbox{\includegraphics[width=0.86\textwidth,height=5.2cm,keepaspectratio]{#1}}}
+        \caption{#2}
+    \end{figure}
+}
+
+\newcommand{\projectimagepair}[4]{%
+    \begin{figure}[H]
+        \centering
+        \begin{minipage}[t]{0.48\textwidth}
+            \centering
+            {\setlength{\fboxsep}{0pt}\fbox{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{#1}}}
+            \caption{#2}
+        \end{minipage}\hfill
+        \begin{minipage}[t]{0.48\textwidth}
+            \centering
+            {\setlength{\fboxsep}{0pt}\fbox{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{#3}}}
+            \caption{#4}
+        \end{minipage}
+    \end{figure}
+}
+
+\section{خلاصه معماری و دلیل انتخاب وابستگی‌ها}
+این پروژه یک اپلیکیشن تک‌صفحه‌ای \lr{(SPA)} کاملاً سمت کاربر برای مرور فلش‌کارت‌ها با الگوریتم لایتنر، کارت‌های جای خالی \lr{(Cloze)}، حالت زمان‌دار، \lr{Undo/Redo} و آزمون نوشتاری است که تمام داده‌های آن به‌طور خودکار در \lr{\code{LocalStorage}} ذخیره می‌شود.
+
+برای جلوگیری از افزودن وابستگی‌های غیرضروری، تنها ابزارهای لازم انتخاب شدند:
+\begin{itemize}
+    \item \lr{\code{react}} و \lr{\code{react-dom}} (نسخه ۱۹): هسته رابط کاربری.
+    \item \lr{\code{react-router-dom}} (نسخه ۷): مسیریابی تمیز میان بخش‌های مجموعه‌ها (\lr{\code{/decks}})، کارت‌های مجموعه (\lr{\code{/decks/:deckId}})، جلسه مطالعه (\lr{\code{/study/:deckId}})، همه کارت‌ها (\lr{\code{/cards}})، تنظیمات (\lr{\code{/settings}}) و آزمون نوشتاری (\lr{\code{/quiz/:deckId}}).
+    \item \lr{\code{typescript}}، \lr{\code{vite}} و \lr{\code{vitest}} (وابستگی توسعه): بررسی سخت‌گیرانه نوع‌ها، ساخت بسته نهایی و تست واحد منطق دامنه.
+\end{itemize}
+هیچ کتابخانه سنگین فرم یا انیمیشن اضافه نشد؛ تایید حذف با تگ بومی \lr{\code{<dialog>}}، اعتبارسنجی فرم‌ها با وضعیت محلی و انیمیشن پاسخ با \lr{CSS} خالص و رعایت \lr{\code{prefers-reduced-motion}} پیاده شده است.
+
+\section{ساختار داده و دلیل انتخاب آن}
+مدل‌های داده در فایل \lr{\code{src/types/leitner.ts}} تعریف شده‌اند:
+\begin{itemize}
+    \item \textbf{مجموعه (\lr{\code{Deck}}):} شامل \lr{\code{id}}، \lr{\code{name}} و \lr{\code{createdAt}}.
+    \item \textbf{فلش‌کارت (\lr{\code{Flashcard}}):} شامل \lr{\code{id}}، \lr{\code{deckId}}، \lr{\code{question}}، \lr{\code{answer}}، \lr{\code{box}} با مقدار \lr{\code{1 | 2 | 3 | 4 | 5}}، \lr{\code{nextReviewAt}}، \lr{\code{createdAt}} و فیلد اختیاری \lr{\code{cloze}}.
+    \item \textbf{جلسه مطالعه (\lr{\code{StudySession}}):} نگه‌دارنده \lr{\code{id}}، \lr{\code{deckId}}، آرایه \lr{\code{cardIds}}، \lr{\code{currentIndex}}، شمارنده‌های درست/غلط/تغییرجعبه/تمام‌شده و پرچم \lr{\code{timedMode}}.
+    \item \textbf{تنظیمات (\lr{\code{Settings}}):} شامل \lr{\code{useMinuteIntervals}} (حالت آزمایشی دقیقه به‌جای روز) و \lr{\code{defaultTimedMode}}.
+\end{itemize}
+
+\textbf{دلایل انتخاب این ساختار:}
+\begin{enumerate}
+    \item \textbf{نگهداری مسطح (\lr{Normalized}):} تفکیک آرایه‌های \lr{\code{decks}} و \lr{\code{cards}} با کلید \lr{\code{deckId}} باعث می‌شود جست‌وجو و فیلتر سراسری در صفحه «همه کارت‌ها» بدون تغییر فهرست اصلی در \lr{state} و به‌روزرسانی یک کارت هنگام مرور بدون کپی عمیق کل مجموعه‌ها انجام شود.
+    \item \textbf{ساختار کارت جای خالی (\lr{\code{ClozeMetadata}}):} هر جای خالی یک \lr{\code{Flashcard}} مستقل با جعبه و زمان مرور اختصاصی است اما از طریق \lr{\code{groupId}} و کلید تطبیق \lr{\code{blankText\#occurrence}} به متن الگو متصل می‌شود تا هنگام ویرایش متن \lr{\code{[[...]]}}، کارت‌های ثابت بدون تغییر جعبه یا زمان مرور باقی بمانند.
+    \item \textbf{تفکیک وضعیت موقت از پایدار:} پشته \lr{\code{UndoEntry}} فقط در حافظه \lr{React} نگه‌داری می‌شود و مهلت تایمر ۱۵ ثانیه‌ای (\lr{\code{deadlineRef}}) در \lr{\code{LocalStorage}} ذخیره نمی‌شود تا پس از رفرش صفحه، تاریخچه \lr{Undo/Redo} پاک شود و زمان کارت فعلی از ابتدا آغاز گردد.
+\end{enumerate}
+
+\projectimagepair
+  {assets/decks-desktop.png}{صفحه مجموعه‌ها و آمار کارت‌ها}
+  {assets/cloze-desktop.png}{پیش‌نمایش زنده و کارت‌های جای خالی}
+
+\section{جداسازی منطق لایتنر از رابط کاربری}
+معماری کد در چهار لایه مستقل طراحی شده است:
+\begin{enumerate}
+    \item \textbf{لایه دامنه خالص (\lr{\code{src/domain/}}):} فایل‌های \lr{\code{leitner.ts}}، \lr{\code{cloze.ts}}، \lr{\code{searchFilter.ts}} و \lr{\code{writtenQuiz.ts}} بدون هیچ وابستگی به \lr{React} یا \lr{DOM}.
+    \item \textbf{لایه ذخیره‌سازی و بازیابی (\lr{\code{src/storage/storage.ts}}):} سریال‌سازی و اعتبارسنجی داده‌های \lr{\code{LocalStorage}} و فایل \lr{JSON} ورودی با \lr{Type Guard}های صریح (بدون \lr{\code{any}} یا \lr{\code{as}}). در صورت ورود \lr{JSON} شکسته یا کارتی بدون \lr{\code{box}}، رکورد خراب نادیده گرفته می‌شود و هشدار ایمن نمایش داده می‌شود.
+    \item \textbf{لایه وضعیت برنامه (\lr{\code{src/context/LeitnerContext.tsx}}):} اتصال منطق خالص به کامپوننت‌ها، ذخیره خودکار و اعمال قانون «حداکثر یک جلسه نیمه‌تمام هم‌زمان».
+    \item \textbf{لایه رابط کاربری (\lr{\code{src/pages/}} و \lr{\code{src/components/}}):} کنترل تایمر مبتنی بر \lr{\code{Date.now()}}، قفل جلوگیری از ثبت تکراری و واکنش‌گرایی موبایل.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{جدول انتقال جعبه‌ها و فاصله مرور در منطق لایتنر}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{جعبه فعلی} & \textbf{جعبه بعدی (درست)} & \textbf{فاصله مرور جدید} & \textbf{جعبه بعدی (غلط)} & \textbf{فاصله مرور جدید} \\
+\midrule
+۱ & ۲ & ۲ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۲ & ۳ & ۴ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۳ & ۴ & ۸ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۴ & ۵ & ۱۶ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+۵ & ۵ & ۱۶ روز / دقیقه & ۱ & ۱ روز / دقیقه \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\projectimagepair
+  {assets/study-timed-desktop.png}{جلسه مطالعه در حالت زمان‌دار (۱۵ ثانیه)}
+  {assets/cards-mobile.png}{جست‌وجو و فیلتر در نمای موبایل (\lr{375px})}
+
+\section{روند واقعی کار با ایجنت، درخواست‌های اصلی و خطاهای حل‌شده}
+پیش از نوشتن اولین خط کد، فایل‌های \lr{\code{PRD.md}}، \lr{\code{AGENTS.md}} و \lr{\code{.gitignore}} تدوین و در مخزن گیت کامیت شدند. درخواست‌های اصلی به ایجنت شامل تعریف مدل‌های سخت‌گیرانه بدون \lr{\code{any}}/\lr{\code{as}}، پیاده‌سازی ماژول‌های خالص و تست واحد، ساخت صفحات پنج‌گانه با حالت زمان‌دار و قابلیت‌های امتیازی (\lr{Undo/Redo} و آزمون نوشتاری) و آزمایش سرتاسری در مرورگر بود.
+
+\textbf{سه خطای واقعی مشاهده‌شده و راه‌حل آن‌ها:}
+\begin{enumerate}
+    \item \textbf{مسدودشدن اسکریپت ساخت در \lr{\code{pnpm 12}}:} دستور نصب با خطای \lr{\code{ERR\_PNPM\_IGNORED\_BUILDS}} روی \lr{\code{esbuild}} متوقف شد و تنظیم داخل \lr{\code{package.json}} نیز در نسخه ۱۲ خوانده نشد. با تعریف \lr{\code{pnpm-workspace.yaml}} و اجرای \lr{\code{corepack pnpm approve-builds --all -y}} مشکل رفع گردید.
+    \item \textbf{باقی‌ماندن \lr{\code{as const}} در کد و تست‌ها:} اسکن استاتیک کد ۵ مورد \lr{\code{as const}} را در تست‌ها و \lr{\code{DeckCardsPage.tsx}} پیدا کرد که با نوع بازگشتی صریح توابع و متغیر با نوع \lr{\code{BoxNumber}} جایگزین شدند تا حتی یک \lr{\code{as}} در کل \lr{\code{src/}} نماند.
+    \item \textbf{علامت پرسش انگلیسی در \lr{RTL} و باگ تغییر \lr{\code{deckId}}:} در بررسی اسکرین‌شات موبایل، جمله \lr{\code{What is React?}} به‌صورت \lr{\code{?What is React}} رندر می‌شد که با \lr{\code{unicode-bidi: plaintext}} اصلاح شد. همچنین هنگام بازبینی نهایی مشخص شد جابه‌جایی مستقیم بین دو مجموعه در مسیرهای \lr{\code{/study/:deckId}} و \lr{\code{/quiz/:deckId}} وضعیت محلی صفحه را ریست نمی‌کند؛ این مورد با افزودن \lr{\code{KeyedByDeckId}} در \lr{\code{App.tsx}} برطرف شد.
+\end{enumerate}
+
+\section{نتیجه آزمایش‌ها}
+\begin{itemize}
+    \item \textbf{\lr{\code{typecheck}} و \lr{\code{build}}:} دستورات \lr{\code{corepack pnpm typecheck}} و \lr{\code{corepack pnpm build}} پس از آخرین ویرایش بدون خطا اجرا شدند.
+    \item \textbf{تست واحد (\lr{Vitest}):} هر ۳ فایل آزمون و ۱۲ تست واحد برای منطق لایتنر، جای خالی، فیلتر/جست‌وجو، آزمون نوشتاری، اعتبارسنجی \lr{JSON} و بازیابی داده خراب با موفقیت پاس شدند.
+    \item \textbf{آزمون مرورگر:} سناریوهای ساخت و ویرایش و حذف با رفرش، حالت دقیقه‌ای، \lr{Undo/Redo}، ادامه جلسه در رفرش میانی، تایمر ۱۵ ثانیه‌ای با هشدار ۵ ثانیه و قفل دوبارکلیک، آزمون نوشتاری، ورود \lr{JSON} معتبر/نامعتبر و نمای موبایل بدون خطای کنسول بررسی و تایید شدند.
+\end{itemize}
