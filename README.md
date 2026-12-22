@@ -2,6 +2,8 @@
 
 اپلیکیشن مرور فلش‌کارت با روش جعبه لایتنر، پیاده‌سازی‌شده به‌صورت کاملاً سمت کاربر (Client-side) با **React**، **TypeScript** و **Vite** و ذخیره‌سازی خودکار در `LocalStorage`.
 
+- **مخزن گیت‌هاب پروژه:** https://github.com/AmirHosseinMehboodi/LeitnerBox
+
 ## امکانات پیاده‌سازی‌شده
 
 ### بخش‌های اصلی
