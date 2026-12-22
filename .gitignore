@@ -28,3 +28,17 @@ report/*.log
 report/*.out
 report/*.toc
 report/*.xdv
+template_latex/*.aux
+template_latex/*.log
+template_latex/*.out
+template_latex/*.toc
+template_latex/*.xdv
+template_latex/*.fdb_latexmk
+template_latex/*.fls
+template_latex/*.synctex.gz
+template_latex/answers/**/*.aux
+template_latex/answers/**/*.log
+template_latex/answers/**/*.xdv
+template_latex/answers/**/*.fdb_latexmk
+template_latex/answers/**/*.fls
+template_latex/answers/**/*.synctex.gz
