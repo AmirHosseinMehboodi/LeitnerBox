@@ -21,6 +21,7 @@ yarn-debug.log*
 .DS_Store
 Thumbs.db
 *.local
+*.zip
 
 # LaTeX intermediate files (keep report source & final PDF)
 report/*.aux
